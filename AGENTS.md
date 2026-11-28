@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Quiz questions are stored in browser localStorage (src/components/quiz-store.ts) — no backend requested yet.
