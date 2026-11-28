@@ -19,8 +19,8 @@ describe("Quiz questions", () => {
     }
   });
 
-  it("maps the first option to a heart, the second to a thinking face and the third to an exclamation", () => {
-    expect(OPTION_MARKS).toEqual(["❤️", "🤔", "❗"]);
+  it("maps the first option to a heart, the second to a thinking face and the third to a warning sign", () => {
+    expect(OPTION_MARKS).toEqual(["❤️", "🤔", "⚠️"]);
     expect(DEFAULT_QUESTIONS.map((q) => q.marks)).toEqual([
       OPTION_MARKS,
       OPTION_MARKS,
@@ -71,7 +71,7 @@ describe("Quiz questions", () => {
       "❤️",
       "🤔",
       null,
-      "❗",
+      "⚠️",
       null,
       "❤️",
     ]);
@@ -81,7 +81,7 @@ describe("Quiz questions", () => {
   it("shows a different reflection for each emoji", () => {
     expect(markNote("❤️", 0).title).toBe("Muito bem!");
     expect(markNote("🤔", 1).title).toBe("Bom caminho!");
-    expect(markNote("❗", 2).title).toBe("Vale refletir.");
+    expect(markNote("⚠️", 2).title).toBe("Vale refletir.");
   });
 
   it("summarizes the final combination without a numeric score", () => {

@@ -10,18 +10,18 @@ const KEY = "quiz-questions-v2";
 
 export const OPTION_COUNT = 3;
 /** Evaluation shown for the 1st, 2nd and 3rd option of every question. */
-export const OPTION_MARKS = ["❤️", "🤔", "❗"];
+export const OPTION_MARKS = ["❤️", "🤔", "⚠️"];
 
 export const MARK_LEGEND: { mark: string; label: string }[] = [
   { mark: "❤️", label: "postura que edifica" },
   { mark: "🤔", label: "em crescimento" },
-  { mark: "❗", label: "vale refletir" },
+  { mark: "⚠️", label: "vale refletir" },
 ];
 
 const MARK_NOTES: Record<string, { title: string; note: string }> = {
   "❤️": { title: "Muito bem!", note: "Sua resposta mostra uma postura que edifica." },
   "🤔": { title: "Bom caminho!", note: "Há boa vontade — e ainda dá para crescer." },
-  "❗": { title: "Vale refletir.", note: "Que esta resposta incentive sua caminhada." },
+  "⚠️": { title: "Vale refletir.", note: "Que esta resposta incentive sua caminhada." },
 };
 
 export const DEFAULT_QUESTIONS: Question[] = [
@@ -93,7 +93,7 @@ function normalize(raw: unknown): Question[] | null {
     const options = q.options.map((o) => (typeof o === "string" ? o : ""));
     const marks =
       Array.isArray(q.marks) && q.marks.length === OPTION_COUNT && q.marks.every((m) => typeof m === "string" && m.length > 0)
-        ? q.marks
+        ? q.marks.map((m) => (m === "❗" ? "⚠️" : m))
         : [...OPTION_MARKS];
     out.push({ text: q.text, options, marks });
   }
