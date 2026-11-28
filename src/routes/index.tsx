@@ -1,35 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { QuizNav } from "../components/QuizNav";
-import { maxScore, totalScore, useQuestions } from "../components/quiz-store";
+import {
+  MARK_LEGEND,
+  OPTION_MARKS,
+  answerMarks,
+  markNote,
+  resultMessage,
+  useQuestions,
+} from "../components/quiz-store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "QuizMania — Jogar" },
-      { name: "description", content: "Seis perguntas de reflexão para levitas e ministérios: responda e veja seu resultado." },
+      { name: "description", content: "Seis perguntas de reflexão para levitas e ministérios: responda e veja seu resumo." },
       { property: "og:title", content: "QuizMania — Jogar" },
-      { property: "og:description", content: "Seis perguntas de reflexão para levitas e ministérios: responda e veja seu resultado." },
+      { property: "og:description", content: "Seis perguntas de reflexão para levitas e ministérios: responda e veja seu resumo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Player,
 });
-
-const LETTERS = ["A", "B", "C"];
-
-function feedback(points: number, best: number) {
-  if (best > 0 && points >= best) return { title: "Muito bem!", note: "Sua resposta mostra uma postura que edifica." };
-  if (points > 0) return { title: "Bom caminho!", note: "Há boa vontade — e ainda dá para crescer." };
-  return { title: "Vale refletir.", note: "Que esta resposta incentive sua caminhada." };
-}
-
-function resultMessage(total: number, max: number) {
-  if (max > 0 && total >= max) return "Perfeito! Seu jeito de servir edifica a todos.";
-  if (max > 0 && total >= max / 2) return "Mandou bem! Há boa vontade e ainda há o que crescer.";
-  return "Vale refletir! Que este resultado incentive sua caminhada.";
-}
 
 function Player() {
   const [questions] = useQuestions();
@@ -41,8 +34,7 @@ function Player() {
   const done = started && i >= questions.length;
   const q = questions[i];
   const picked = answers[i] ?? null;
-  const total = totalScore(questions, answers);
-  const max = maxScore(questions);
+  const marks = answerMarks(questions, answers);
 
   const start = () => {
     setAnswers(questions.map(() => null));
@@ -61,9 +53,8 @@ function Player() {
     setAnswers(answers.map((a, k) => (k === i ? idx : a)));
   };
 
-  const points = q && picked !== null ? (q.scores[picked] ?? 0) : 0;
-  const best = q ? Math.max(0, ...q.scores) : 0;
-  const fb = feedback(points, best);
+  const mark = q && picked !== null ? (q.marks[picked] ?? OPTION_MARKS[picked] ?? "") : "";
+  const fb = markNote(mark, picked ?? 0);
 
   return (
     <div className="min-h-screen bg-background">
@@ -93,7 +84,7 @@ function Player() {
                 return (
                   <button key={idx} disabled={picked !== null} onClick={() => pick(idx)}
                     className={`flex items-center gap-3 rounded-2xl border-2 border-border bg-background p-4 text-left font-semibold text-foreground transition hover:border-primary ${state}`}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent font-black text-accent-foreground">{LETTERS[idx]}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-lg leading-none text-accent-foreground">{q.marks[idx] ?? OPTION_MARKS[idx]}</span>
                     <span className="min-w-0">{opt}</span>
                   </button>
                 );
@@ -105,7 +96,7 @@ function Player() {
                   <p className="font-bold text-foreground">{fb.title}</p>
                   <p className="text-sm text-muted-foreground">{fb.note}</p>
                 </div>
-                <p className="shrink-0 font-display text-2xl font-black text-primary">+{points}</p>
+                <p className="shrink-0 text-4xl leading-none" aria-label={`Avaliação: ${mark}`}>{mark}</p>
               </div>
             )}
             <div className="mt-6 flex items-center justify-between gap-3">
@@ -122,8 +113,21 @@ function Player() {
         {done && (
           <section className="rounded-3xl bg-card p-10 text-center shadow-lg">
             <p className="text-muted-foreground">Fim de jogo, {name}!</p>
-            <h2 className="mt-2 font-display text-7xl font-black text-primary">{total}/{max}</h2>
-            <p className="mt-3 text-lg text-foreground">{resultMessage(total, max)}</p>
+            <h2 className="mt-2 font-display text-4xl font-black text-foreground">Sua caminhada</h2>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {marks.map((m, k) => (
+                <div key={k} className="w-16 rounded-2xl border-2 border-border bg-background px-2 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">P{k + 1}</p>
+                  <p className="mt-1 text-3xl leading-none">{m ?? "—"}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-6 text-sm text-muted-foreground">
+              {MARK_LEGEND.map((l, k) => (
+                <span key={l.mark}>{k > 0 && <span className="px-2">·</span>}{l.mark} {l.label}</span>
+              ))}
+            </p>
+            <p className="mt-3 text-lg text-foreground">{resultMessage(marks)}</p>
             <button onClick={restart} className="mt-8 rounded-xl bg-primary px-6 py-3 font-bold text-primary-foreground hover:opacity-90">Jogar novamente</button>
           </section>
         )}

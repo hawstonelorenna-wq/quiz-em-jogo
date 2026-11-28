@@ -2,20 +2,33 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_QUESTIONS,
-  OPTION_POINTS,
-  maxScore,
-  totalScore,
+  OPTION_MARKS,
+  answerMarks,
+  markNote,
+  resultMessage,
 } from "@/components/quiz-store";
 
 describe("Quiz questions", () => {
-  it("has six questions, each with exactly three options and three point values", () => {
+  it("has six questions, each with exactly three options and three marks", () => {
     expect(DEFAULT_QUESTIONS).toHaveLength(6);
     for (const q of DEFAULT_QUESTIONS) {
       expect(q.text.trim().length).toBeGreaterThan(0);
       expect(q.options).toHaveLength(3);
       expect(q.options.every((o) => o.trim().length > 0)).toBe(true);
-      expect(q.scores).toEqual(OPTION_POINTS);
+      expect(q.marks).toEqual(OPTION_MARKS);
     }
+  });
+
+  it("maps the first option to a heart, the second to a thinking face and the third to an exclamation", () => {
+    expect(OPTION_MARKS).toEqual(["❤️", "🤔", "❗"]);
+    expect(DEFAULT_QUESTIONS.map((q) => q.marks)).toEqual([
+      OPTION_MARKS,
+      OPTION_MARKS,
+      OPTION_MARKS,
+      OPTION_MARKS,
+      OPTION_MARKS,
+      OPTION_MARKS,
+    ]);
   });
 
   it("uses the requested options for every question", () => {
@@ -53,18 +66,33 @@ describe("Quiz questions", () => {
     ]);
   });
 
-  it("scores the first option of every question as the full total", () => {
-    expect(maxScore(DEFAULT_QUESTIONS)).toBe(12);
-    expect(totalScore(DEFAULT_QUESTIONS, [0, 0, 0, 0, 0, 0])).toBe(12);
+  it("turns the chosen options into the matching emojis, leaving unanswered questions empty", () => {
+    expect(answerMarks(DEFAULT_QUESTIONS, [0, 1, null, 2, null, 0])).toEqual([
+      "❤️",
+      "🤔",
+      null,
+      "❗",
+      null,
+      "❤️",
+    ]);
+    expect(answerMarks(DEFAULT_QUESTIONS, [])).toEqual([]);
   });
 
-  it("scores the middle option as one point and the last as zero", () => {
-    expect(totalScore(DEFAULT_QUESTIONS, [1, 1, 1, 1, 1, 1])).toBe(6);
-    expect(totalScore(DEFAULT_QUESTIONS, [2, 2, 2, 2, 2, 2])).toBe(0);
+  it("shows a different reflection for each emoji", () => {
+    expect(markNote("❤️", 0).title).toBe("Muito bem!");
+    expect(markNote("🤔", 1).title).toBe("Bom caminho!");
+    expect(markNote("❗", 2).title).toBe("Vale refletir.");
   });
 
-  it("adds only the points of the options actually chosen", () => {
-    expect(totalScore(DEFAULT_QUESTIONS, [0, 1, null, 2, null, 0])).toBe(5);
-    expect(totalScore(DEFAULT_QUESTIONS, [])).toBe(0);
+  it("summarizes the final combination without a numeric score", () => {
+    expect(resultMessage(answerMarks(DEFAULT_QUESTIONS, [0, 0, 0, 0, 0, 0]))).toBe(
+      "Perfeito! Seu jeito de servir edifica a todos.",
+    );
+    expect(resultMessage(answerMarks(DEFAULT_QUESTIONS, [0, 0, 0, 1, 1, 0]))).toBe(
+      "Mandou bem! Há boa vontade e ainda há o que crescer.",
+    );
+    expect(resultMessage(answerMarks(DEFAULT_QUESTIONS, [2, 2, 1, 2, 2, 2]))).toBe(
+      "Vale refletir! Que este resultado incentive sua caminhada.",
+    );
   });
 });

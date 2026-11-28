@@ -3,14 +3,26 @@ import { useEffect, useState } from "react";
 export type Question = {
   text: string;
   options: string[];
-  scores: number[];
+  marks: string[];
 };
 
 const KEY = "quiz-questions-v2";
 
 export const OPTION_COUNT = 3;
-/** Points earned for the 1st, 2nd and 3rd option of a question. */
-export const OPTION_POINTS = [2, 1, 0];
+/** Evaluation shown for the 1st, 2nd and 3rd option of every question. */
+export const OPTION_MARKS = ["❤️", "🤔", "❗"];
+
+export const MARK_LEGEND: { mark: string; label: string }[] = [
+  { mark: "❤️", label: "postura que edifica" },
+  { mark: "🤔", label: "em crescimento" },
+  { mark: "❗", label: "vale refletir" },
+];
+
+const MARK_NOTES: Record<string, { title: string; note: string }> = {
+  "❤️": { title: "Muito bem!", note: "Sua resposta mostra uma postura que edifica." },
+  "🤔": { title: "Bom caminho!", note: "Há boa vontade — e ainda dá para crescer." },
+  "❗": { title: "Vale refletir.", note: "Que esta resposta incentive sua caminhada." },
+};
 
 export const DEFAULT_QUESTIONS: Question[] = [
   {
@@ -20,7 +32,7 @@ export const DEFAULT_QUESTIONS: Question[] = [
       "Fico feliz, mas também sinto certa comparação",
       "Sinto inveja e tenho dificuldade de celebrar",
     ],
-    scores: [2, 1, 0],
+    marks: [...OPTION_MARKS],
   },
   {
     text: "Quando um integrante erra durante o louvor, procuro ajudá-lo ou faço comentários sobre ele?",
@@ -29,7 +41,7 @@ export const DEFAULT_QUESTIONS: Question[] = [
       "Fico em silêncio, mas não ofereço ajuda",
       "Faço comentários ou críticas sobre o erro",
     ],
-    scores: [2, 1, 0],
+    marks: [...OPTION_MARKS],
   },
   {
     text: "Quando percebo que alguém está desanimado, procuro me aproximar?",
@@ -38,7 +50,7 @@ export const DEFAULT_QUESTIONS: Question[] = [
       "Às vezes me aproximo",
       "Geralmente espero que outra pessoa ajude",
     ],
-    scores: [2, 1, 0],
+    marks: [...OPTION_MARKS],
   },
   {
     text: "Sou uma pessoa confiável para meus companheiros de ministério?",
@@ -47,7 +59,7 @@ export const DEFAULT_QUESTIONS: Question[] = [
       "Estou aprendendo a ser mais constante",
       "Frequentemente falho com a confiança dos outros",
     ],
-    scores: [2, 1, 0],
+    marks: [...OPTION_MARKS],
   },
   {
     text: "Tenho facilidade para pedir perdão?",
@@ -56,7 +68,7 @@ export const DEFAULT_QUESTIONS: Question[] = [
       "Tenho dificuldade, mas procuro dar o primeiro passo",
       "Tenho dificuldade em admitir meus erros",
     ],
-    scores: [2, 1, 0],
+    marks: [...OPTION_MARKS],
   },
   {
     text: "Minha amizade aproxima as pessoas de Deus?",
@@ -65,11 +77,11 @@ export const DEFAULT_QUESTIONS: Question[] = [
       "Às vezes, mas posso ser mais intencional",
       "Ainda não tenho buscado influenciar positivamente",
     ],
-    scores: [2, 1, 0],
+    marks: [...OPTION_MARKS],
   },
 ];
 
-/** Keeps stored data usable: exactly three options and three point values per question. */
+/** Keeps stored data usable: exactly three options and three marks per question. */
 function normalize(raw: unknown): Question[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const out: Question[] = [];
@@ -79,11 +91,11 @@ function normalize(raw: unknown): Question[] | null {
     if (typeof q.text !== "string") return null;
     if (!Array.isArray(q.options) || q.options.length !== OPTION_COUNT) return null;
     const options = q.options.map((o) => (typeof o === "string" ? o : ""));
-    const scores =
-      Array.isArray(q.scores) && q.scores.length === OPTION_COUNT
-        ? q.scores.map((s) => (typeof s === "number" && Number.isFinite(s) ? s : 0))
-        : [...OPTION_POINTS];
-    out.push({ text: q.text, options, scores });
+    const marks =
+      Array.isArray(q.marks) && q.marks.length === OPTION_COUNT && q.marks.every((m) => typeof m === "string" && m.length > 0)
+        ? q.marks
+        : [...OPTION_MARKS];
+    out.push({ text: q.text, options, marks });
   }
   return out;
 }
@@ -110,17 +122,28 @@ export function useQuestions() {
   return [questions, setQuestions] as const;
 }
 
-/** Highest total a player can reach: best option of every question. */
-export function maxScore(questions: Question[]) {
-  return questions.reduce((sum, q) => sum + Math.max(0, ...q.scores), 0);
+/** The mark shown for each answer given so far; null when the question is still unanswered. */
+export function answerMarks(questions: Question[], answers: (number | null)[]) {
+  return answers.map((answer, qi) => {
+    const q = questions[qi];
+    if (!q || answer === null || answer < 0 || answer >= q.marks.length) return null;
+    return q.marks[answer] ?? null;
+  });
 }
 
-/** Total of the answers given so far; unanswered questions add nothing. */
-export function totalScore(questions: Question[], answers: (number | null)[]) {
-  return answers.reduce<number>((sum, answer, qi) => {
-    const q = questions[qi];
-    if (!q || answer === null || answer < 0 || answer >= q.scores.length) return sum;
-    const points = q.scores[answer];
-    return sum + (typeof points === "number" ? points : 0);
-  }, 0);
+/** Short reflection shown right after a choice, keyed by the emoji of that option. */
+export function markNote(mark: string, index: number) {
+  const byMark = MARK_NOTES[mark];
+  if (byMark) return byMark;
+  return MARK_NOTES[OPTION_MARKS[index] ?? ""] ?? MARK_NOTES["🤔"]!;
+}
+
+/** Message for the final summary, based on how many answers earned the first option's mark. */
+export function resultMessage(marks: (string | null)[]) {
+  const answered = marks.filter((m): m is string => Boolean(m));
+  const best = answered.filter((m) => m === OPTION_MARKS[0]).length;
+  const total = answered.length;
+  if (total > 0 && best === total) return "Perfeito! Seu jeito de servir edifica a todos.";
+  if (total > 0 && best * 2 >= total) return "Mandou bem! Há boa vontade e ainda há o que crescer.";
+  return "Vale refletir! Que este resultado incentive sua caminhada.";
 }
