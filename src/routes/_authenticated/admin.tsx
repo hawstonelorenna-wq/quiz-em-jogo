@@ -1,9 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { QuizNav } from "../components/QuizNav";
-import { DEFAULT_QUESTIONS, OPTION_MARKS, saveQuestions, useQuestions, type Question } from "../components/quiz-store";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { checkAdminAccess } from "@/lib/admin.functions";
+import { Button } from "@/components/ui/button";
+import { QuizNav } from "@/components/QuizNav";
+import { DEFAULT_QUESTIONS, OPTION_MARKS, saveQuestions, useQuestions, type Question } from "@/components/quiz-store";
 
-export const Route = createFileRoute("/admin")({
+const adminAccessOptions = queryOptions({ queryKey: ["admin-access"], queryFn: () => checkAdminAccess() });
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(adminAccessOptions),
   head: () => ({
     meta: [
       { title: "QuizMania — Admin" },
@@ -18,6 +24,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 function Admin() {
+  const { data: access } = useSuspenseQuery(adminAccessOptions);
   const [questions, setQuestions] = useQuestions();
   const [saved, setSaved] = useState(false);
 
@@ -25,6 +32,8 @@ function Admin() {
     setSaved(false);
     setQuestions(questions.map((q, i) => (i === qi ? fn(q) : q)));
   };
+
+  if (!access.allowed) return <div className="min-h-screen bg-background"><QuizNav /><main className="mx-auto max-w-3xl px-6"><h1 className="font-display text-3xl font-black">Acesso não autorizado</h1><p className="mt-4 text-muted-foreground">Esta conta não tem permissão para acessar o painel administrativo.</p></main></div>;
 
   return (
     <div className="min-h-screen bg-background">
@@ -36,8 +45,8 @@ function Admin() {
             <p className="text-muted-foreground">Edite as 6 perguntas, cada uma com 3 opções, e o emoji de cada opção.</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => { setQuestions(DEFAULT_QUESTIONS); setSaved(false); }} className="rounded-xl border-2 border-border px-4 py-2 font-semibold text-foreground hover:bg-secondary">Restaurar</button>
-            <button onClick={() => { saveQuestions(questions); setSaved(true); }} className="rounded-xl bg-primary px-5 py-2 font-bold text-primary-foreground hover:opacity-90">{saved ? "Salvo ✓" : "Salvar"}</button>
+            <Button onClick={() => { setQuestions(DEFAULT_QUESTIONS); setSaved(false); }} className="rounded-xl border-2 border-border px-4 py-2 font-semibold text-foreground hover:bg-secondary">Restaurar</Button>
+            <Button onClick={() => { saveQuestions(questions); setSaved(true); }} className="rounded-xl bg-primary px-5 py-2 font-bold text-primary-foreground hover:opacity-90">{saved ? "Salvo ✓" : "Salvar"}</Button>
           </div>
         </div>
         <div className="flex flex-col gap-5">

@@ -31,3 +31,4 @@ use the editor.
 
 - Quiz questions are stored in browser localStorage (src/components/quiz-store.ts) — no backend requested yet.
 - Completed players remain in the current player-screen session only; derive their result boards from answer option indices, not editable emojis, to preserve option-based grouping.
+- Protect admin routes under the Cloud authenticated layout and verify roles through authenticated server functions against the protected user_roles table; never trust browser flags or editable metadata for authorization.
