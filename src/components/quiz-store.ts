@@ -12,6 +12,28 @@ export const OPTION_COUNT = 3;
 /** Evaluation shown for the 1st, 2nd and 3rd option of every question. */
 export const OPTION_MARKS = ["❤️", "🤔", "⚠️"];
 
+export const RESULT_GROUPS = [
+  { title: "Sou amigo Verdadeiro", mark: "❤️" },
+  { title: "Preciso melhorar", mark: "🤔" },
+  { title: "Preciso Mudar", mark: "⚠️" },
+];
+
+export type PlayerResult = {
+  name: string;
+  groups: number[];
+};
+
+/** Groups follow option positions, independently of editable option emojis. */
+export function majorityGroups(answers: (number | null)[]): number[] {
+  const counts = Array.from({ length: OPTION_COUNT }, (_, option) =>
+    answers.filter((answer) => answer === option).length,
+  );
+  const maximum = Math.max(...counts);
+  if (maximum === 0) return [];
+  const winners = counts.flatMap((count, option) => count === maximum ? [option] : []);
+  return winners.length > 1 ? [1] : winners;
+}
+
 export const MARK_LEGEND: { mark: string; label: string }[] = [
   { mark: "❤️", label: "postura que edifica" },
   { mark: "🤔", label: "em crescimento" },

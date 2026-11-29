@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Quiz questions are stored in browser localStorage (src/components/quiz-store.ts) — no backend requested yet.
+- Completed players remain in the current player-screen session only; derive their result boards from answer option indices, not editable emojis, to preserve option-based grouping.

@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { QuizNav } from "../components/QuizNav";
+import { Button } from "../components/ui/button";
 import {
   MARK_LEGEND,
   OPTION_MARKS,
+  RESULT_GROUPS,
   answerMarks,
+  majorityGroups,
   markNote,
   resultMessage,
   useQuestions,
+  type PlayerResult,
 } from "../components/quiz-store";
 
 export const Route = createFileRoute("/")({
@@ -30,6 +34,7 @@ function Player() {
   const [started, setStarted] = useState(false);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [players, setPlayers] = useState<PlayerResult[]>([]);
 
   const done = started && i >= questions.length;
   const q = questions[i];
@@ -46,6 +51,15 @@ function Player() {
     setI(0);
     setAnswers([]);
     setStarted(false);
+    setName("");
+  };
+
+  const advance = () => {
+    if (picked === null || done) return;
+    if (i + 1 === questions.length) {
+      setPlayers((previous) => [...previous, { name: name.trim(), groups: majorityGroups(answers) }]);
+    }
+    setI(i + 1);
   };
 
   const pick = (idx: number) => {
@@ -59,7 +73,7 @@ function Player() {
   return (
     <div className="min-h-screen bg-background">
       <QuizNav />
-      <main className="mx-auto max-w-3xl px-6 pb-16">
+      <main className={`mx-auto px-6 pb-16 ${done ? "max-w-5xl" : "max-w-3xl"}`}>
         {!started && (
           <section className="rounded-3xl bg-card p-10 text-center shadow-lg">
             <h1 className="font-display text-5xl font-black text-foreground">Pronto pro desafio?</h1>
@@ -103,14 +117,15 @@ function Player() {
               <button onClick={() => setI(i - 1)} disabled={i === 0} className="rounded-xl border-2 border-border px-6 py-3 font-bold text-foreground hover:bg-secondary disabled:opacity-40">
                 Voltar
               </button>
-              <button onClick={() => setI(i + 1)} disabled={picked === null} className="rounded-xl bg-primary px-6 py-3 font-bold text-primary-foreground hover:opacity-90 disabled:opacity-40">
+              <Button onClick={advance} disabled={picked === null} className="h-auto rounded-xl px-6 py-3 font-bold">
                 {i + 1 < questions.length ? "Próxima" : "Ver resultado"}
-              </button>
+              </Button>
             </div>
           </section>
         )}
 
         {done && (
+          <>
           <section className="rounded-3xl bg-card p-10 text-center shadow-lg">
             <p className="text-muted-foreground">Fim de jogo, {name}!</p>
             <h2 className="mt-2 font-display text-4xl font-black text-foreground">Sua caminhada</h2>
@@ -128,8 +143,32 @@ function Player() {
               ))}
             </p>
             <p className="mt-3 text-lg text-foreground">{resultMessage(marks)}</p>
-            <button onClick={restart} className="mt-8 rounded-xl bg-primary px-6 py-3 font-bold text-primary-foreground hover:opacity-90">Jogar novamente</button>
           </section>
+          <section className="mt-8" aria-labelledby="players-heading">
+            <h2 id="players-heading" className="font-display text-2xl font-black text-foreground">Jogadores desta sessão</h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              {RESULT_GROUPS.map((group, groupIndex) => {
+                const members = players.filter((player) => player.groups.includes(groupIndex));
+                return (
+                  <section key={group.title} aria-label={group.title} className="min-w-0 rounded-lg border-2 border-border bg-card p-5">
+                    <p className="text-4xl leading-none" aria-hidden="true">{group.mark}</p>
+                    <h3 className="mt-3 break-words font-display text-xl font-black text-foreground">{group.title}</h3>
+                    {members.length > 0 ? (
+                      <ul className="mt-4 space-y-2">
+                        {members.map((player, playerIndex) => (
+                          <li key={playerIndex} className="break-words border-t border-border pt-2 font-semibold text-foreground">{player.name}</li>
+                        ))}
+                      </ul>
+                    ) : <p className="mt-4 text-sm text-muted-foreground">Nenhum jogador</p>}
+                  </section>
+                );
+              })}
+            </div>
+            <div className="mt-6 text-center">
+              <Button onClick={restart} className="h-auto rounded-xl px-6 py-3 font-bold">Jogar novamente</Button>
+            </div>
+          </section>
+          </>
         )}
       </main>
     </div>
